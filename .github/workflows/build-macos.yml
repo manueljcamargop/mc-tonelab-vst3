@@ -1,0 +1,39 @@
+name: Build macOS VST3 & AU
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure CMake (Universal arm64 + x86_64)
+        run: |
+          cmake -B build -G Xcode \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+
+      - name: Build VST3, AU & Standalone (Release)
+        run: |
+          cmake --build build --config Release --parallel
+
+      - name: Package macOS Artifacts
+        run: |
+          mkdir -p dist
+          cp -R build/MCToneLab_artefacts/Release/VST3/MC\ ToneLab.vst3 dist/
+          cp -R build/MCToneLab_artefacts/Release/AU/MC\ ToneLab.component dist/
+          cp -R build/MCToneLab_artefacts/Release/Standalone/MC\ ToneLab.app dist/
+
+      - name: Upload macOS VST3/AU Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: MC-ToneLab-macOS-Universal
+          path: dist/
