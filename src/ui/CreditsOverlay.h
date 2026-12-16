@@ -12,13 +12,12 @@ public:
     CreditsOverlay (const juce::Font& titleFontIn, const juce::Font& bodyFontIn)
         : titleFont (titleFontIn), bodyFont (bodyFontIn)
     {
-        donKeyLogoImg = juce::ImageCache::getFromMemory (BinaryData::donkeyaudiologo_png, BinaryData::donkeyaudiologo_pngSize);
-        badgeImg      = juce::ImageCache::getFromMemory (BinaryData::logo_camargo_jpg, BinaryData::logo_camargo_jpgSize);
+        badgeImg = juce::ImageCache::getFromMemory (BinaryData::logo_camargo_jpg, BinaryData::logo_camargo_jpgSize);
 
         closeBtn.setButtonText ("Cerrar / Close");
         closeBtn.setLookAndFeel (&buttonLaf);
-        closeBtn.setColour (juce::TextButton::buttonColourId, BrandColors::controlBg);
-        closeBtn.setColour (juce::TextButton::textColourOffId, BrandColors::electricBlue);
+        closeBtn.setColour (juce::TextButton::buttonColourId, BrandColors::buttonSurface);
+        closeBtn.setColour (juce::TextButton::textColourOffId, BrandColors::textPrimary);
         closeBtn.onClick = [this] { setVisible (false); };
         addAndMakeVisible (closeBtn);
     }
@@ -30,24 +29,34 @@ public:
 
     void paint (juce::Graphics& g) override
     {
-        g.fillAll (BrandColors::headerInsetBg.withAlpha (0.90f));
+        g.fillAll (BrandColors::bgCanvas.withAlpha (0.86f));
 
         auto card = getLocalBounds().reduced (150, 75).toFloat();
-        g.setColour (BrandColors::surfaceCard);
+        juce::ColourGradient plateGrad (BrandColors::panelInset, card.getCentreX(), card.getY(),
+                                        BrandColors::readoutBg,  card.getCentreX(), card.getBottom(), false);
+        g.setGradientFill (plateGrad);
         g.fillRoundedRectangle (card, 8.0f);
-        g.setColour (BrandColors::borderSubtle);
+
+        // Top accent fillet (#e07a3f -> #f2c572)
+        juce::ColourGradient fillet (BrandColors::knobIndicatorAccent, card.getX() + 12.0f, card.getY() + 2.0f,
+                                     BrandColors::vuBgLight,           card.getRight() - 12.0f, card.getY() + 2.0f, false);
+        g.setGradientFill (fillet);
+        g.fillRect (card.getX() + 10.0f, card.getY() + 1.5f, card.getWidth() - 20.0f, 2.0f);
+
+        g.setColour (BrandColors::borderDivider);
         g.drawRoundedRectangle (card, 8.0f, 1.0f);
+
+        drawRackScrew (g, card.getX() + 14.0f, card.getY() + 14.0f);
+        drawRackScrew (g, card.getRight() - 14.0f, card.getY() + 14.0f);
+        drawRackScrew (g, card.getX() + 14.0f, card.getBottom() - 14.0f);
+        drawRackScrew (g, card.getRight() - 14.0f, card.getBottom() - 14.0f);
 
         auto inner = card.reduced (36.0f);
 
-        // Flat 2D Don - Key Audio logo with generous negative space and no border
-        if (donKeyLogoImg.isValid())
-        {
-            auto dkArea = inner.removeFromTop (72.0f);
-            g.drawImage (donKeyLogoImg, dkArea, juce::RectanglePlacement::centred | juce::RectanglePlacement::onlyReduceInSize);
-        }
+        // Don - Key AUDIO vertical-bar wing mark
+        drawDonKeyWingLogo (g, inner.removeFromTop (64.0f).withSizeKeepingCentre (110.0f, 54.0f));
 
-        inner.removeFromTop (14.0f);
+        inner.removeFromTop (12.0f);
 
         if (badgeImg.isValid())
         {
@@ -57,17 +66,17 @@ public:
 
         inner.removeFromTop (16.0f);
 
-        g.setColour (BrandColors::pureWhite);
+        g.setColour (BrandColors::textPrimary);
         g.setFont (titleFont.withHeight (20.0f));
         g.drawText (juce::String::fromUTF8 ("Don key Guitar Amp VST3 — By Manuel Camargo"), inner.removeFromTop (28.0f), juce::Justification::centred);
 
-        g.setColour (BrandColors::electricBlue);
+        g.setColour (BrandColors::vuBgLight);
         g.setFont (bodyFont.withHeight (11.5f).withExtraKerningFactor (0.18f));
-        g.drawText ("DON - KEY AUDIO  |  PEDAGOGICAL GUITAR SUITE", inner.removeFromTop (22.0f), juce::Justification::centred);
+        g.drawText ("DON - KEY AUDIO  |  CLASSIC RACK HARDWARE SUITE", inner.removeFromTop (22.0f), juce::Justification::centred);
 
         inner.removeFromTop (12.0f);
 
-        g.setColour (BrandColors::pureWhite);
+        g.setColour (BrandColors::textSecondary);
         g.setFont (bodyFont.withHeight (13.5f));
         g.drawFittedText (
             juce::String::fromUTF8 (
@@ -89,7 +98,6 @@ public:
 private:
     juce::Font titleFont;
     juce::Font bodyFont;
-    juce::Image donKeyLogoImg;
     juce::Image badgeImg;
     HardwareButtonLookAndFeel buttonLaf;
     juce::TextButton closeBtn;

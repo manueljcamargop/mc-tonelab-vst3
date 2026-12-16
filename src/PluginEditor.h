@@ -5,12 +5,13 @@
 #include "ui/PedalCard.h"
 #include "ui/CreditsOverlay.h"
 
-class MCToneLabEditor : public juce::AudioProcessorEditor,
-                        private juce::Timer
+/** Fixed-aspect 1180x760 Classic Rack Hardware UI canvas that scales proportionally inside MCToneLabEditor. */
+class RackCanvasView : public juce::Component,
+                       private juce::Timer
 {
 public:
-    explicit MCToneLabEditor (MCToneLabProcessor&);
-    ~MCToneLabEditor() override;
+    explicit RackCanvasView (MCToneLabProcessor&);
+    ~RackCanvasView() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -26,7 +27,7 @@ private:
     void updateMicFromPoint (juce::Point<float> pos);
     void updateMicLabels();
     void updateAmpTheme();
-    void drawSegmentedMeter (juce::Graphics& g, int x, int y, const juce::String& label, float db) const;
+    void drawAnalogVuMeter (juce::Graphics& g, juce::Rectangle<float> bounds, const juce::String& label, float db) const;
     void drawTubeAmpChassis (juce::Graphics& g, juce::Rectangle<float> ampPanel) const;
     void drawInputJack (juce::Graphics& g, float cx, float cy) const;
     void drawCabinetAndMic (juce::Graphics& g, juce::Rectangle<float> cabImgRect) const;
@@ -42,7 +43,6 @@ private:
     juce::Font titleFont { juce::FontOptions (16.0f) };
     juce::Font bodyFont  { juce::FontOptions (13.0f) };
 
-    juce::Image donKeyLogoImg;
     juce::Image cabImg;
 
     // Header controls
@@ -53,7 +53,7 @@ private:
     juce::Label inLabel, gateLabel, outLabel;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> inAttach, gateAttach, outAttach;
 
-    // 4 Photorealistic Pedal Cards
+    // 4 Pedal Cards
     std::unique_ptr<mctonelab::PedalCard> odCard, fuzzCard, chorusCard, delayCard;
 
     // Amp Controls
@@ -86,6 +86,24 @@ private:
     bool gateOpen = true;
 
     std::unique_ptr<mctonelab::CreditsOverlay> creditsOverlay;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (RackCanvasView)
+};
+
+class MCToneLabEditor : public juce::AudioProcessorEditor
+{
+public:
+    explicit MCToneLabEditor (MCToneLabProcessor&);
+    ~MCToneLabEditor() override = default;
+
+    void paint (juce::Graphics&) override;
+    void resized() override;
+
+private:
+    static constexpr int kBaseWidth  = 1180;
+    static constexpr int kBaseHeight = 760;
+
+    std::unique_ptr<RackCanvasView> rackView;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MCToneLabEditor)
 };
