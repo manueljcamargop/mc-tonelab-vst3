@@ -14,13 +14,13 @@ cmake -B build -G Xcode \
 
 cmake --build build --config Release --parallel
 
-VST3_SRC="build/MCToneLab_artefacts/Release/VST3/MC ToneLab.vst3"
-AU_SRC="build/MCToneLab_artefacts/Release/AU/MC ToneLab.component"
+VST3_SRC="build/MCToneLab_artefacts/Release/VST3/Don key Guitar Amp.vst3"
+AU_SRC="build/MCToneLab_artefacts/Release/AU/Don key Guitar Amp.component"
 
 mkdir -p "$HOME/Library/Audio/Plug-Ins/VST3" "$HOME/Library/Audio/Plug-Ins/Components"
 cp -R "$VST3_SRC" "$HOME/Library/Audio/Plug-Ins/VST3/"
 cp -R "$AU_SRC" "$HOME/Library/Audio/Plug-Ins/Components/"
 
 echo "✅ Instalado en:"
-echo "   - $HOME/Library/Audio/Plug-Ins/VST3/MC ToneLab.vst3"
-echo "   - $HOME/Library/Audio/Plug-Ins/Components/MC ToneLab.component"
+echo "   - $HOME/Library/Audio/Plug-Ins/VST3/Don key Guitar Amp.vst3"
+echo "   - $HOME/Library/Audio/Plug-Ins/Components/Don key Guitar Amp.component"

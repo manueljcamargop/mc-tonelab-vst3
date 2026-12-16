@@ -14,13 +14,28 @@ public:
 
     void paint (juce::Graphics&) override;
     void resized() override;
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseDrag (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent&) override;
+    void mouseMove (const juce::MouseEvent&) override;
+    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
 
 private:
     void timerCallback() override;
     void setPedagogyKey (const juce::String& key);
+    void updateMicFromPoint (juce::Point<float> pos);
+    void updateMicLabels();
+    void updateAmpTheme();
+    void drawSegmentedMeter (juce::Graphics& g, int x, int y, const juce::String& label, float db) const;
+    void drawTubeAmpChassis (juce::Graphics& g, juce::Rectangle<float> ampPanel) const;
+    void drawInputJack (juce::Graphics& g, float cx, float cy) const;
+    void drawCabinetAndMic (juce::Graphics& g, juce::Rectangle<float> cabImgRect) const;
 
     MCToneLabProcessor& processor;
-    mctonelab::StudioKnobLookAndFeel knobLaf;
+    mctonelab::StudioKnobLookAndFeel     knobLaf;
+    mctonelab::AmpKnobLookAndFeel        ampKnobLaf;
+    mctonelab::HardwareButtonLookAndFeel buttonLaf;
+    mctonelab::StudioComboBoxLookAndFeel comboLaf;
 
     juce::Typeface::Ptr montserratTypeface;
     juce::Typeface::Ptr interTypeface;
@@ -33,7 +48,7 @@ private:
     // Header controls
     juce::ComboBox presetBox;
     juce::TextButton langButton { "ES / EN" };
-    juce::TextButton creditsButton { "Créditos" };
+    juce::TextButton creditsButton { juce::String::fromUTF8 ("Créditos") };
     juce::Slider inGainSlider, gateSlider, outGainSlider;
     juce::Label inLabel, gateLabel, outLabel;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> inAttach, gateAttach, outAttach;
@@ -62,6 +77,8 @@ private:
     // Pedagogical state
     juce::String currentPedagogyKey { "welcome" };
     bool isSpanish = true;
+    bool isDraggingMic = false;
+    bool isHoveringCab = false;
 
     // Metering
     float smoothedInDb  = -60.0f;

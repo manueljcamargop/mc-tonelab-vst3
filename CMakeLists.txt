@@ -36,8 +36,9 @@ juce_add_plugin(MCToneLab
     COPY_PLUGIN_AFTER_BUILD     FALSE
     PLUGIN_MANUFACTURER_CODE    "DKAu"
     PLUGIN_CODE                 "McTl"
+    BUNDLE_ID                   "com.donkeyaudio.DonKeyGuitarAmp"
     FORMATS                     ${PLUGIN_FORMATS}
-    PRODUCT_NAME                "MC ToneLab"
+    PRODUCT_NAME                "Don key Guitar Amp"
 )
 
 juce_add_binary_data(MCToneLabAssets SOURCES

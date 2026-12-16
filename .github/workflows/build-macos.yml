@@ -28,9 +28,9 @@ jobs:
       - name: Package macOS Artifacts
         run: |
           mkdir -p dist
-          cp -R build/MCToneLab_artefacts/Release/VST3/MC\ ToneLab.vst3 dist/
-          cp -R build/MCToneLab_artefacts/Release/AU/MC\ ToneLab.component dist/
-          cp -R build/MCToneLab_artefacts/Release/Standalone/MC\ ToneLab.app dist/
+          cp -R build/MCToneLab_artefacts/Release/VST3/Don\ key\ Guitar\ Amp.vst3 dist/
+          cp -R build/MCToneLab_artefacts/Release/AU/Don\ key\ Guitar\ Amp.component dist/
+          cp -R build/MCToneLab_artefacts/Release/Standalone/Don\ key\ Guitar\ Amp.app dist/
 
       - name: Upload macOS VST3/AU Artifacts
         uses: actions/upload-artifact@v4

@@ -183,63 +183,162 @@ void MCToneLabProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     outputLevelDb.store (juce::Decibels::gainToDecibels (outPeak, -60.0f));
 }
 
-int MCToneLabProcessor::getNumPrograms() { return 4; }
+namespace
+{
+struct PresetDef
+{
+    const char* name;
+    float gateThresh;
+    float odOn, odDrive, odTone, odLevel;
+    float fuzzOn, fuzzSustain, fuzzTone, fuzzVol;
+    float chorusOn, chorusRate, chorusDepth, chorusMix;
+    float delayOn, delayTime, delayFeedback, delayMix;
+    float ampOn, ampVoicing, ampGain, ampBass, ampMid, ampTreble, ampMaster;
+    float cabOn, cabType, micType, micAxis, micDistance;
+    float outGain;
+};
+
+constexpr PresetDef kPresets[] = {
+    // 0: Classic Crunch (Default)
+    { "Classic Crunch (TS808 + 4x12 V30)",
+      -58.0f, 1.0f, 0.45f, 0.58f, 0.68f, 0.0f, 0.62f, 0.50f, 0.55f,
+      0.0f, 0.28f, 0.48f, 0.45f, 1.0f, 0.35f, 0.30f, 0.22f,
+      1.0f, 1.0f, 0.48f, 0.50f, 0.58f, 0.58f, 0.65f,
+      1.0f, 0.0f, 0.0f, 0.25f, 0.15f, 0.0f },
+
+    // 1: Pure Studio Clean
+    { "Clean - Pure Studio (Twin 2x12)",
+      -64.0f, 0.0f, 0.20f, 0.55f, 0.50f, 0.0f, 0.50f, 0.50f, 0.50f,
+      0.0f, 0.25f, 0.40f, 0.35f, 0.0f, 0.35f, 0.25f, 0.18f,
+      1.0f, 0.0f, 0.24f, 0.52f, 0.48f, 0.62f, 0.72f,
+      1.0f, 1.0f, 2.0f, 0.20f, 0.22f, 1.0f },
+
+    // 2: Glassy Clean Chorus
+    { "Clean - Glassy Chorus (Twin 2x12)",
+      -62.0f, 0.0f, 0.25f, 0.55f, 0.55f, 0.0f, 0.50f, 0.50f, 0.50f,
+      1.0f, 0.25f, 0.55f, 0.52f, 1.0f, 0.42f, 0.35f, 0.30f,
+      1.0f, 0.0f, 0.30f, 0.50f, 0.46f, 0.64f, 0.70f,
+      1.0f, 1.0f, 2.0f, 0.18f, 0.25f, 0.5f },
+
+    // 3: Warm Jazz Clean
+    { "Clean - Warm Jazz (Twin + R121)",
+      -65.0f, 0.0f, 0.20f, 0.40f, 0.50f, 0.0f, 0.50f, 0.50f, 0.50f,
+      0.0f, 0.20f, 0.35f, 0.30f, 1.0f, 0.28f, 0.22f, 0.15f,
+      1.0f, 0.0f, 0.22f, 0.58f, 0.56f, 0.42f, 0.74f,
+      1.0f, 1.0f, 1.0f, 0.48f, 0.20f, 1.5f },
+
+    // 4: Texas Blues Drive
+    { "Blues - Texas Breakup (TS808 + AC30)",
+      -60.0f, 1.0f, 0.38f, 0.56f, 0.72f, 0.0f, 0.50f, 0.50f, 0.50f,
+      0.0f, 0.28f, 0.40f, 0.35f, 1.0f, 0.22f, 0.22f, 0.18f,
+      1.0f, 1.0f, 0.34f, 0.54f, 0.62f, 0.56f, 0.68f,
+      1.0f, 2.0f, 0.0f, 0.28f, 0.18f, 0.0f },
+
+    // 5: British Chime Echo
+    { "Crunch - British Chime Echo (AC30 + R121)",
+      -60.0f, 1.0f, 0.25f, 0.62f, 0.60f, 0.0f, 0.50f, 0.50f, 0.50f,
+      0.0f, 0.28f, 0.45f, 0.40f, 1.0f, 0.48f, 0.45f, 0.38f,
+      1.0f, 1.0f, 0.35f, 0.48f, 0.60f, 0.64f, 0.68f,
+      1.0f, 2.0f, 1.0f, 0.30f, 0.28f, 0.5f },
+
+    // 6: Hard Rock Rhythm
+    { "Rhythm - Hard Rock (Plexi + 4x12 V30)",
+      -52.0f, 1.0f, 0.22f, 0.62f, 0.74f, 0.0f, 0.50f, 0.50f, 0.50f,
+      0.0f, 0.28f, 0.45f, 0.35f, 0.0f, 0.32f, 0.24f, 0.16f,
+      1.0f, 1.0f, 0.68f, 0.46f, 0.64f, 0.62f, 0.64f,
+      1.0f, 0.0f, 3.0f, 0.22f, 0.14f, -0.5f },
+
+    // 7: Singing Lead Solo
+    { "Solo - Singing Lead (TS808 + Lead + Echo)",
+      -54.0f, 1.0f, 0.34f, 0.60f, 0.76f, 0.0f, 0.60f, 0.50f, 0.55f,
+      0.0f, 0.26f, 0.45f, 0.35f, 1.0f, 0.44f, 0.42f, 0.34f,
+      1.0f, 2.0f, 0.64f, 0.44f, 0.70f, 0.60f, 0.64f,
+      1.0f, 0.0f, 0.0f, 0.26f, 0.22f, 0.0f },
+
+    // 8: Liquid Fusion Solo
+    { "Solo - Liquid Fusion (Lead + Chorus + Echo)",
+      -55.0f, 1.0f, 0.28f, 0.58f, 0.70f, 0.0f, 0.60f, 0.50f, 0.55f,
+      1.0f, 0.32f, 0.42f, 0.34f, 1.0f, 0.50f, 0.46f, 0.36f,
+      1.0f, 2.0f, 0.60f, 0.46f, 0.68f, 0.58f, 0.64f,
+      1.0f, 0.0f, 1.0f, 0.24f, 0.24f, 0.0f },
+
+    // 9: Modern High-Gain Metal
+    { "Metal - Tight Modern (TS808 + G12T)",
+      -46.0f, 1.0f, 0.12f, 0.68f, 0.85f, 0.0f, 0.60f, 0.50f, 0.55f,
+      0.0f, 0.28f, 0.40f, 0.30f, 0.0f, 0.32f, 0.22f, 0.15f,
+      1.0f, 2.0f, 0.78f, 0.42f, 0.46f, 0.68f, 0.62f,
+      1.0f, 3.0f, 0.0f, 0.18f, 0.10f, -1.0f },
+
+    // 10: Stoner Fuzz Wall
+    { "Fuzz - Stoner Wall (Big Muff + G12T)",
+      -52.0f, 0.0f, 0.40f, 0.55f, 0.60f, 1.0f, 0.80f, 0.44f, 0.62f,
+      0.0f, 0.28f, 0.45f, 0.40f, 0.0f, 0.35f, 0.28f, 0.20f,
+      1.0f, 2.0f, 0.55f, 0.54f, 0.52f, 0.56f, 0.62f,
+      1.0f, 3.0f, 3.0f, 0.35f, 0.12f, -0.5f },
+
+    // 11: Ambient Shoegaze Wash
+    { "Ambient - Shoegaze Wash (Fuzz + Chorus + Echo)",
+      -58.0f, 0.0f, 0.35f, 0.55f, 0.55f, 1.0f, 0.66f, 0.52f, 0.58f,
+      1.0f, 0.22f, 0.64f, 0.56f, 1.0f, 0.62f, 0.58f, 0.48f,
+      1.0f, 0.0f, 0.36f, 0.50f, 0.52f, 0.58f, 0.66f,
+      1.0f, 1.0f, 2.0f, 0.32f, 0.42f, 0.0f }
+};
+
+constexpr int kNumPresets = static_cast<int> (sizeof (kPresets) / sizeof (kPresets[0]));
+} // namespace
+
+int MCToneLabProcessor::getNumPrograms() { return kNumPresets; }
 int MCToneLabProcessor::getCurrentProgram() { return currentProgramIndex; }
 
 const juce::String MCToneLabProcessor::getProgramName (int index)
 {
-    switch (index)
-    {
-        case 0: return "Classic Crunch (TS808 + 4x12 V30)";
-        case 1: return "Glassy Clean Chorus (Twin 2x12)";
-        case 2: return "Stoner Fuzz Wall (Big Muff + G12T)";
-        case 3: return "British Chime Echo (AC30 + R121)";
-        default: return "Default";
-    }
+    if (index >= 0 && index < kNumPresets)
+        return kPresets[index].name;
+    return "Default";
 }
 
 void MCToneLabProcessor::setCurrentProgram (int index)
 {
-    currentProgramIndex = juce::jlimit (0, 3, index);
+    currentProgramIndex = juce::jlimit (0, kNumPresets - 1, index);
+    const auto& pr = kPresets[currentProgramIndex];
+
     auto setVal = [this] (const juce::String& id, float v)
     {
         if (auto* p = apvts.getParameter (id))
             p->setValueNotifyingHost (p->convertTo0to1 (v));
     };
 
-    if (currentProgramIndex == 0) // Classic Crunch
-    {
-        setVal ("odOn", 1.0f); setVal ("odDrive", 0.45f); setVal ("odTone", 0.58f); setVal ("odLevel", 0.68f);
-        setVal ("fuzzOn", 0.0f);
-        setVal ("chorusOn", 0.0f);
-        setVal ("delayOn", 1.0f); setVal ("delayTime", 0.35f); setVal ("delayFeedback", 0.30f); setVal ("delayMix", 0.22f);
-        setVal ("ampOn", 1.0f); setVal ("ampVoicing", 1.0f); setVal ("ampGain", 0.48f);
-        setVal ("cabOn", 1.0f); setVal ("cabType", 0.0f); setVal ("micType", 0.0f); setVal ("micAxis", 0.25f); setVal ("micDistance", 0.15f);
-    }
-    else if (currentProgramIndex == 1) // Glassy Clean Chorus
-    {
-        setVal ("odOn", 0.0f); setVal ("fuzzOn", 0.0f);
-        setVal ("chorusOn", 1.0f); setVal ("chorusRate", 0.25f); setVal ("chorusDepth", 0.55f); setVal ("chorusMix", 0.52f);
-        setVal ("delayOn", 1.0f); setVal ("delayTime", 0.42f); setVal ("delayFeedback", 0.35f); setVal ("delayMix", 0.30f);
-        setVal ("ampOn", 1.0f); setVal ("ampVoicing", 0.0f); setVal ("ampGain", 0.30f);
-        setVal ("cabOn", 1.0f); setVal ("cabType", 1.0f); setVal ("micType", 2.0f); setVal ("micAxis", 0.18f); setVal ("micDistance", 0.25f);
-    }
-    else if (currentProgramIndex == 2) // Stoner Fuzz Wall
-    {
-        setVal ("odOn", 0.0f);
-        setVal ("fuzzOn", 1.0f); setVal ("fuzzSustain", 0.80f); setVal ("fuzzTone", 0.44f); setVal ("fuzzVol", 0.62f);
-        setVal ("chorusOn", 0.0f); setVal ("delayOn", 0.0f);
-        setVal ("ampOn", 1.0f); setVal ("ampVoicing", 2.0f); setVal ("ampGain", 0.55f);
-        setVal ("cabOn", 1.0f); setVal ("cabType", 3.0f); setVal ("micType", 3.0f); setVal ("micAxis", 0.35f); setVal ("micDistance", 0.12f);
-    }
-    else // British Chime Echo
-    {
-        setVal ("odOn", 1.0f); setVal ("odDrive", 0.25f); setVal ("odTone", 0.62f); setVal ("odLevel", 0.60f);
-        setVal ("fuzzOn", 0.0f); setVal ("chorusOn", 0.0f);
-        setVal ("delayOn", 1.0f); setVal ("delayTime", 0.48f); setVal ("delayFeedback", 0.45f); setVal ("delayMix", 0.38f);
-        setVal ("ampOn", 1.0f); setVal ("ampVoicing", 1.0f); setVal ("ampGain", 0.35f);
-        setVal ("cabOn", 1.0f); setVal ("cabType", 2.0f); setVal ("micType", 1.0f); setVal ("micAxis", 0.30f); setVal ("micDistance", 0.28f);
-    }
+    setVal ("inGain",        0.0f);
+    setVal ("gateThresh",    pr.gateThresh);
+    setVal ("odOn",          pr.odOn);
+    setVal ("odDrive",       pr.odDrive);
+    setVal ("odTone",        pr.odTone);
+    setVal ("odLevel",       pr.odLevel);
+    setVal ("fuzzOn",        pr.fuzzOn);
+    setVal ("fuzzSustain",   pr.fuzzSustain);
+    setVal ("fuzzTone",      pr.fuzzTone);
+    setVal ("fuzzVol",       pr.fuzzVol);
+    setVal ("chorusOn",      pr.chorusOn);
+    setVal ("chorusRate",    pr.chorusRate);
+    setVal ("chorusDepth",   pr.chorusDepth);
+    setVal ("chorusMix",     pr.chorusMix);
+    setVal ("delayOn",       pr.delayOn);
+    setVal ("delayTime",     pr.delayTime);
+    setVal ("delayFeedback", pr.delayFeedback);
+    setVal ("delayMix",      pr.delayMix);
+    setVal ("ampOn",         pr.ampOn);
+    setVal ("ampVoicing",    pr.ampVoicing);
+    setVal ("ampGain",       pr.ampGain);
+    setVal ("ampBass",       pr.ampBass);
+    setVal ("ampMid",        pr.ampMid);
+    setVal ("ampTreble",     pr.ampTreble);
+    setVal ("ampMaster",     pr.ampMaster);
+    setVal ("cabOn",         pr.cabOn);
+    setVal ("cabType",       pr.cabType);
+    setVal ("micType",       pr.micType);
+    setVal ("micAxis",       pr.micAxis);
+    setVal ("micDistance",   pr.micDistance);
+    setVal ("outGain",       pr.outGain);
 }
 
 void MCToneLabProcessor::getStateInformation (juce::MemoryBlock& destData)
