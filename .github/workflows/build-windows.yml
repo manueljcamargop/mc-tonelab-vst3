@@ -28,3 +28,28 @@ jobs:
           name: MC-ToneLab-Windows-x64-VST3
           path: build/MCToneLab_artefacts/Release/VST3/
           if-no-files-found: error
+
+      - name: Upload Windows Standalone EXE Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MC-ToneLab-Windows-Standalone-EXE
+          path: build/MCToneLab_artefacts/Release/Standalone/
+          if-no-files-found: error
+
+      - name: Instalador .exe (Inno Setup)
+        shell: bash
+        run: |
+          VERSION=$(sed -nE 's/^project\(MCToneLab VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)
+          ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
+          if [ ! -f "$ISCC" ]; then choco install innosetup -y --no-progress; fi
+          "$ISCC" //Q "//DAppVersion=$VERSION" \
+            "//DSourceDir=$GITHUB_WORKSPACE\\build\\MCToneLab_artefacts\\Release\\VST3" \
+            "//DOutputDir=$GITHUB_WORKSPACE\\dist" \
+            installer/MCToneLab.iss
+
+      - name: Upload Installer EXE Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MC-ToneLab-Windows-x64-Instalador
+          path: dist/*.exe
+          if-no-files-found: error
